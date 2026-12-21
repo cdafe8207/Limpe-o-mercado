@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>ADM · Limpe o Mercado</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<meta name="claude:search" content="Painel de administração do jogo Limpe o Mercado: edite textos, cores, câmera e importe objetos 3D (.glb) com posição, altura, giro, escala e cor, com pré-visualização ao vivo.">
+<style>
+:root{--bg:#f6f6f8;--fg:#1b1d2a;--card:#fff;--bd:#d8d9e0;--ac:#3b4cca}
+@media(prefers-color-scheme:dark){:root{--bg:#14162a;--fg:#eceef8;--card:#1e2140;--bd:#343862;--ac:#ffd23f}}
+*{box-sizing:border-box}body{margin:0;display:flex;height:100vh;background:var(--bg);color:var(--fg);font:14px system-ui,sans-serif}
+aside{width:380px;max-width:100%;overflow:auto;padding:14px;border-right:1px solid var(--bd)}main{flex:1}iframe{width:100%;height:100%;border:0;background:#000}
+h1{font-size:18px;margin:0 0 8px}h2{font-size:15px;margin:18px 0 6px;color:var(--ac)}
+label{display:block;margin:6px 0;font-size:12px}input:not([type=checkbox]):not([type=color]){width:100%;padding:6px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--fg)}
+input[type=color]{width:100%;height:30px;padding:0;border:1px solid var(--bd);border-radius:6px;background:none}
+button,.b{padding:7px 10px;margin:2px;border:1px solid var(--bd);border-radius:8px;background:var(--card);color:var(--fg);cursor:pointer;font-size:13px}
+#bar{position:sticky;top:-14px;padding:8px 0;background:var(--bg);z-index:2}
+.o{padding:10px;margin:8px 0;border:1px solid var(--bd);border-radius:10px;background:var(--card)}.g{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+@media(max-width:800px){body{flex-direction:column;height:auto}aside{width:100%;border:0}main{height:60vh}}
+</style></head><body>
+<aside><h1>Painel ADM · Limpe o Mercado</h1>
+<div id="bar"><button id="pub">Publicar para todos</button><button id="sair">Sair</button><button id="add">+ Objeto 3D</button><button id="exp">Exportar config.json</button><label class="b">Importar<input type="file" id="imp" accept=".json" hidden></label><button id="rst">Restaurar padrão</button></div>
+<div id="form"></div></aside>
+<main><iframe id="pv" src="/"></iframe></main>
+<script>
+const DEF={texts:{title:'SUPER SCRUB<br>Supermarket Chaos',how:'Segure e arraste para o ratinho trabalhar:<br>&uarr; frente &middot; &darr; tr&aacute;s &middot; &larr; &rarr; girar<br>Solte e ele para.',play:'JOGAR',dirt:'DIRT LEFT',wins:'WINS',clean:'LIMPO!',restart:'reinicia em'},colors:{gold:'#ffd23f',bg:'#3a3f47',floor:'#ffffff',dirt:'#ffffff',enemy:'#4a3b36',player:'#ffffff'},cam:{fov:58,height:6.8},player:{scale:1},objects:[]};
+const LBL={title:'Título (aceita &lt;br&gt;)',how:'Instruções',play:'Botão jogar',dirt:'Rótulo da sujeira',wins:'Rótulo de vitórias',clean:'Texto ao limpar tudo',restart:'Texto de reinício'};
+const CL={gold:'Destaques e botões',bg:'Fundo da cena',floor:'Cor do piso',dirt:'Cor da sujeira',enemy:'Ratos inimigos',player:'Personagem'};
+const $=id=>document.getElementById(id),clone=o=>JSON.parse(JSON.stringify(o));
+const mg=(a,b)=>{for(const k in b)a[k]=b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])?mg(a[k]||{},b[k]):b[k];return a};
+let C=clone(DEF);try{const q=localStorage.getItem('ss_cfg');if(q)mg(C,JSON.parse(q))}catch(e){}
+const pv=$('pv'),f=$('form');
+const g=p=>p.split('.').reduce((a,k)=>a[k],C);
+function st(p,v){const k=p.split('.'),l=k.pop();k.reduce((a,x)=>a[x],C)[l]=v}
+function save(){try{localStorage.setItem('ss_cfg',JSON.stringify(C));pv.src='/?'+Date.now()}catch(e){alert('Sem espaço no navegador. Use um .glb menor ou coloque o modelo na pasta /models do projeto e digite o caminho.')}}
+const esc=v=>String(v).replace(/"/g,'&quot;');
+const inp=(p,t='text',x='')=>t==='checkbox'?`<input type="checkbox" data-p="${p}" ${g(p)?'checked':''}>`:`<input type="${t}" data-p="${p}" value="${esc(g(p))}" ${x}>`;
+function draw(){
+ f.innerHTML='<h2>Textos</h2>'+Object.keys(LBL).map(k=>`<label>${LBL[k]}${inp('texts.'+k)}</label>`).join('')
+ +'<h2>Cores</h2>'+Object.keys(CL).map(k=>`<label>${CL[k]}${inp('colors.'+k,'color')}</label>`).join('')
+ +`<h2>Câmera e personagem</h2><label>Zoom da câmera (campo de visão)${inp('cam.fov','number','min="30" max="100"')}</label><label>Altura da câmera${inp('cam.height','number','step="0.5"')}</label><label>Tamanho do personagem${inp('player.scale','number','step="0.1"')}</label>`
+ +'<h2>Objetos 3D</h2>'+(C.objects.length?'':'<p>Nenhum objeto ainda. Clique em “+ Objeto 3D”.</p>')
+ +C.objects.map((o,i)=>{const P='objects.'+i+'.';return `<div class="o"><b>#${i+1}</b> <button data-del="${i}">remover</button>
+ <label>Nome${inp(P+'name')}</label><label>Importar .glb / .gltf <input type="file" accept=".glb,.gltf" data-f="${i}"></label>
+ <label>ou caminho / URL ${o.src.startsWith('data:')?'<input disabled value="(arquivo importado)">':inp(P+'src')}</label>
+ <div class="g"><label>X${inp(P+'x','number','step="0.1"')}</label><label>Altura (Y)${inp(P+'y','number','step="0.1"')}</label><label>Z${inp(P+'z','number','step="0.1"')}</label><label>Giro °${inp(P+'ry','number','step="5"')}</label><label>Escala${inp(P+'s','number','step="0.1"')}</label></div>
+ <label>${inp(P+'tint','checkbox')} Pintar com a cor ${inp(P+'color','color')}</label><label>${inp(P+'solid','checkbox')} Sólido (o rato não passa nem suja)</label></div>`}).join('')}
+f.addEventListener('input',e=>{const t=e.target,p=t.dataset.p;if(p)st(p,t.type==='checkbox'?t.checked:t.type==='number'?(parseFloat(t.value)||0):t.value)});
+f.addEventListener('change',e=>{const t=e.target;if(t.dataset.f!=null){const fl=t.files[0];if(!fl)return;if(fl.size>3e6){alert('Arquivo maior que 3 MB: coloque-o em /models no projeto e digite o caminho (ex.: /models/arvore.glb).');return}const r=new FileReader();r.onload=()=>{C.objects[t.dataset.f].src=r.result;draw();save()};r.readAsDataURL(fl);return}save()});
+f.addEventListener('click',e=>{const d=e.target.dataset.del;if(d!=null){C.objects.splice(d,1);draw();save()}});
+$('add').onclick=()=>{C.objects.push({name:'Objeto',src:'',x:0,y:0,z:0,ry:0,s:1,tint:false,color:'#ff0000',solid:false});draw()};
+$('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(C,null,1)],{type:'application/json'}));a.download='config.json';a.click()};
+$('imp').onchange=e=>{const fl=e.target.files[0];if(!fl)return;const r=new FileReader();r.onload=()=>{try{C=mg(clone(DEF),JSON.parse(r.result));draw();save()}catch(x){alert('config.json inválido')}};r.readAsText(fl)};
+$('rst').onclick=()=>{if(!confirm('Voltar tudo ao padrão neste navegador?'))return;localStorage.removeItem('ss_cfg');C=clone(DEF);draw();pv.src='/?'+Date.now()};
+draw();
+</script><script>window.PAGINA_ADM=1</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="/auth.js"></script>
+<script>
+document.getElementById('pub').onclick=async()=>{const{error}=await SB.from('game_config').upsert({id:1,data:C});alert(error?'Erro ao publicar: '+error.message:'Publicado para todos os jogadores!')};
+document.getElementById('sair').onclick=sair;
+</script>
+</body></html>
