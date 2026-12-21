@@ -49,10 +49,26 @@ function editar(sb){
   const capa=document.createElement('div'),barra=document.createElement('div');
   capa.style.cssText='position:fixed;inset:0;z-index:9000;touch-action:none';
   barra.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:9001;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;padding:10px;border-radius:12px;background:#14162a;color:#fff;font:15px system-ui,sans-serif';
-  barra.innerHTML='<span id="en">Toque no que quer mudar</span><input type="color" id="ec" hidden style="width:64px;height:40px"><button id="et">Tela inicial</button><button id="es">Salvar para todos</button><button id="ex">Sair da edição</button>';
+  barra.innerHTML='<span id="en">Toque no que quer mudar</span><input type="color" id="ec" hidden style="width:64px;height:40px"><span id="chao" hidden><button id="cf">Piso</button> <button id="cd">Sujeira</button></span><span id="obj" hidden><button id="om">Maior</button> <button id="on">Menor</button> <button id="og2">Girar</button> <button id="or">Remover</button></span><button id="mv1">◀</button><button id="mv2">▲</button><button id="mv3">▼</button><button id="mv4">▶</button><label style="background:#ffd23f;color:#14162a;padding:6px 10px;border-radius:6px">Importar 3D<input type="file" id="ei" accept=".glb" hidden></label><button id="et">Tela inicial</button><button id="es">Salvar para todos</button><button id="ex">Sair da edição</button>';
   document.body.append(capa,barra);
   const q=id=>barra.querySelector('#'+id),nome={floor:'Piso',bg:'Fundo',dirt:'Sujeira',enemy:'Rato inimigo',player:'Personagem'};
-  let chave=null,inicio=false;
+  let chave=null,inicio=false,sel=null,geracao=0;
+  window.loadObjs=()=>{const g0=++geracao;while(og.children.length)og.remove(og.children[0]);og.userData.ob.forEach(x=>{const i=obs.indexOf(x);if(i>=0)obs.splice(i,1)});og.userData.ob=[];if(!gl)return;
+    CFG.objects.forEach(o=>{if(o.src)gl.load(o.src,g=>{if(g0!==geracao)return;const m=g.scene;m.position.set(o.x,o.y,o.z);m.rotation.y=o.ry*Math.PI/180;m.scale.setScalar(o.s);m.userData.o=o;
+      if(o.tint)m.traverse(n=>{if(n.isMesh){n.material=n.material.clone();n.material.color.set(o.color)}});og.add(m)},undefined,()=>alert('Não consegui abrir esse arquivo 3D.'))})};
+  loadObjs();
+  const cor=k=>{chave=k;sel=null;q('obj').hidden=true;q('ec').hidden=false;q('en').textContent=nome[k]+': toque na cor';q('ec').value=CFG.colors[k];};
+  const muda=f=>{if(sel){f(sel);loadObjs()}};
+  q('cf').onclick=()=>cor('floor');q('cd').onclick=()=>cor('dirt');
+  q('om').onclick=()=>muda(o=>o.s*=1.25);q('on').onclick=()=>muda(o=>o.s*=.8);q('og2').onclick=()=>muda(o=>o.ry=(o.ry+45)%360);
+  q('or').onclick=()=>muda(o=>{CFG.objects.splice(CFG.objects.indexOf(o),1);sel=null;q('obj').hidden=true;q('en').textContent='Removido';});
+  const anda=(d,giro)=>{h+=giro;px=Math.max(-26,Math.min(26,px-Math.sin(h)*d));pz=Math.max(-26,Math.min(26,pz-Math.cos(h)*d));player.position.set(px,0,pz);player.rotation.y=h;};
+  q('mv1').onclick=()=>anda(0,.4);q('mv2').onclick=()=>anda(2,0);q('mv3').onclick=()=>anda(-2,0);q('mv4').onclick=()=>anda(0,-.4);
+  anda(0,0);
+  q('ei').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+    if(f.size>3e6){alert('Arquivo maior que 3 MB. Use um .glb menor.');return}
+    const r=new FileReader();r.onload=()=>{const o={name:f.name,src:r.result,x:px-Math.sin(h)*3,y:0,z:pz-Math.cos(h)*3,ry:0,s:1,tint:false,color:'#ffffff',solid:false};
+      CFG.objects.push(o);sel=o;loadObjs();q('obj').hidden=false;q('ec').hidden=true;q('chao').hidden=true;q('en').textContent='Objeto importado: toque no chão para mover';};r.readAsDataURL(f);};
   const pinta=(k,v)=>{CFG.colors[k]=v;
     if(k==='floor')floor.material.color.set(v);
     if(k==='bg')scene.background.set(v);
@@ -75,14 +91,18 @@ function editar(sb){
     const r=renderer.domElement.getBoundingClientRect(),ray=new THREE.Raycaster();
     ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-(e.clientY-r.top)/r.height*2+1},cam);
     const hit=ray.intersectObjects(scene.children,true).find(h=>h.object.visible);
-    let o=hit&&hit.object;chave=hit?null:'bg';
-    if(o===floor)chave='floor';else if(o===dirtM)chave='dirt';
-    for(;o;o=o.parent){if(o===player)chave='player';if(rats.some(x=>x.m===o))chave='enemy';}
-    q('ec').hidden=!chave;
-    if(chave){q('en').textContent=nome[chave]+': toque na cor';q('ec').value=CFG.colors[chave];}
+    let o=hit&&hit.object,k=hit?null:'bg',achou=null;
+    const chao=o===floor||o===dirtM;
+    for(;o;o=o.parent){if(o.userData.o)achou=o.userData.o;if(o===player)k='player';if(rats.some(x=>x.m===o))k='enemy';}
+    q('chao').hidden=true;
+    if(chao&&sel){sel.x=hit.point.x;sel.z=hit.point.z;loadObjs();return}
+    q('obj').hidden=true;q('ec').hidden=true;sel=null;chave=null;
+    if(achou){sel=achou;q('obj').hidden=false;q('en').textContent='Objeto: toque no chão para mover';}
+    else if(chao){q('chao').hidden=false;q('en').textContent='Mudar a cor de:';}
+    else if(k)cor(k);
     else q('en').textContent='Esse item ainda não muda de cor';
   };
-  q('et').onclick=()=>{inicio=!inicio;menu.style.display=inicio?'':'none';q('et').textContent=inicio?'Voltar ao jogo':'Tela inicial';q('ec').hidden=true;};
-  q('es').onclick=async()=>{try{localStorage.setItem('ss_cfg',JSON.stringify(CFG))}catch(e){}const{error}=await sb.from('game_config').upsert({id:1,data:CFG});alert(error?'Não salvou: '+error.message:'Salvo para todos!')};
+  q('et').onclick=()=>{inicio=!inicio;menu.style.display=inicio?'':'none';q('et').textContent=inicio?'Voltar ao jogo':'Tela inicial';q('ec').hidden=true;q('obj').hidden=true;q('chao').hidden=true;sel=null;};
+  q('es').onclick=async()=>{try{localStorage.setItem('ss_cfg',JSON.stringify(CFG))}catch(e){localStorage.removeItem('ss_cfg')}const{error}=await sb.from('game_config').upsert({id:1,data:CFG});alert(error?'Não salvou: '+error.message:'Salvo para todos!')};
   q('ex').onclick=()=>location.reload();
 }
