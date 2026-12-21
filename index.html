@@ -246,9 +246,7 @@ $('dev').onchange=e=>{US.dev=e.target.value;sv();devApply()};
 $('fs').onclick=()=>{const e=document.documentElement;Promise.resolve(e.requestFullscreen&&e.requestFullscreen()).then(()=>screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape')).catch(()=>{})};
 addEventListener('resize',devApply);
 devApply();applyCfg();
-window.carregarCfg=async sb=>{if(hasL)return;let c=null;try{c=(await sb.from('game_config').select('data').eq('id',1).maybeSingle()).data?.data}catch(e){}if(!c)try{const r=await fetch('config.json?'+Date.now());if(r.ok)c=await r.json()}catch(e){}if(c){mg(CFG,c);applyCfg();build(sel)}};
+if(!hasL)fetch('config.json?'+Date.now()).then(r=>r.ok?r.json():null).then(c=>{if(c){mg(CFG,c);applyCfg();build(sel)}}).catch(()=>{});
 genDirt();build(0);shown=count*100;requestAnimationFrame(loop);
 })();
-</script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="/auth.js"></script>
-</body></html>
+</script></body></html>
