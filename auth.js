@@ -23,6 +23,8 @@ function entrar(s){
   if(!s||dentro)return;
   if(window.PAGINA_ADM&&s.user.email!==DONO){msg('Só o dono pode abrir o painel.');sb.auth.signOut();return}
   dentro=true;box.remove();
+  const m=document.getElementById('menu');
+  if(!window.PAGINA_ADM&&s.user.email===DONO&&m){const a=document.createElement('a');a.href='/adm';a.textContent='Editar o jogo';a.style.cssText='display:inline-block;margin:12px;padding:12px 20px;border-radius:10px;background:#fff;color:#14162a;font:bold 16px system-ui,sans-serif;text-decoration:none';m.appendChild(a)}
   if(window.carregarCfg)carregarCfg(sb);
 }
 sb.auth.onAuthStateChange((_,s)=>setTimeout(()=>entrar(s),0));
